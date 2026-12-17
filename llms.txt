@@ -1,0 +1,31 @@
+# Northshore Plumbing & Heating (WINJO Digital Template Preview)
+
+> Example plumbing, heating and boiler specialists website covering the Fylde Coast and Lancashire, UK. This is a WINJO Digital template preview: the business name, phone numbers, prices and reviews are example data.
+
+## Contact (demo details)
+- Phone (demo): 01253 496003
+- WhatsApp (demo): 07700 900103
+- Email (example): hello@example.com
+- Based in: Lytham St Annes, Lancashire
+
+## Services
+- Boiler installations (combi, system and regular boilers)
+- Boiler servicing and repairs
+- Emergency plumbing (burst pipes, leaks, blocked drains)
+- Central heating and radiators
+- Landlord Gas Safety Certificates (CP12)
+- Bathroom plumbing
+
+## Pricing guide (example prices, customisable)
+- Boiler service: from £85
+- Landlord Gas Safety Certificate (CP12): from £70
+- Emergency repair: from £95
+
+## Areas covered
+Blackpool, Lytham, St Annes, Kirkham, Wesham, Freckleton, Warton, Poulton-le-Fylde, Thornton-Cleveleys, Fleetwood, Preston, Garstang, Lancaster, Morecambe
+
+## Safety
+If you smell gas, call the National Gas Emergency Service on 0800 111 999.
+
+## Pages
+- [Home](https://template-plumbing-heating.vercel.app/)
