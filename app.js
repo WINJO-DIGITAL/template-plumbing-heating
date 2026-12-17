@@ -130,6 +130,18 @@
     processList.innerHTML = C.process.map(function (p) { return "<li><h3>" + esc(p.title) + "</h3><p>" + esc(p.text) + "</p></li>"; }).join("");
   }
 
+  /* ---------- Photo gallery ---------- */
+  var galleryGrid = $("#gallery-grid");
+  if (features.gallery === false) { var gs = $("#gallery"); if (gs) gs.hidden = true; }
+  if (galleryGrid && C.images && Array.isArray(C.images.gallery)) {
+    galleryGrid.innerHTML = C.images.gallery.map(function (g) {
+      return '<figure class="gallery-item"><img src="' + esc(g.src) + '" alt="' + esc(g.alt || "") + '" decoding="async">' +
+        (g.caption ? "<figcaption>" + esc(g.caption) + "</figcaption>" : "") + "</figure>";
+    }).join("");
+    var gt = $("#gallery-title"); if (gt && C.images.galleryTitle) gt.textContent = C.images.galleryTitle;
+    var gi = $("#gallery-intro"); if (gi && C.images.galleryIntro) gi.textContent = C.images.galleryIntro;
+  }
+
   /* ---------- Pricing ---------- */
   var pricingGrid = $("#pricing-grid");
   if (pricingGrid && C.pricing && Array.isArray(C.pricing.plans)) {
@@ -286,13 +298,14 @@
         '<div class="field"><label for="f-postcode">Postcode</label><input id="f-postcode" name="postcode" autocomplete="postal-code" required value="' + esc(state.postcode || "") + '"></div>' +
         '<div class="field"><label for="f-email">Email <span class="opt">(optional)</span></label><input id="f-email" name="email" type="email" autocomplete="email" value="' + esc(state.email || "") + '"></div>' +
         '<div class="field full"><label for="f-notes">Anything else? <span class="opt">(optional)</span></label><textarea id="f-notes" name="notes" rows="3">' + esc(state.notes || "") + "</textarea></div>" +
-        '</div><p class="error" id="form-error" hidden></p></form>';
+        '</div><div class="hp-field" aria-hidden="true"><label for="f-hp">Leave this field empty</label><input id="f-hp" name="_hp" type="text" tabindex="-1" autocomplete="off"></div>' +
+        '<p class="error" id="form-error" hidden></p></form>';
     }
     var nav = '<div class="wizard-nav">' +
       (state.step > 0 ? '<button type="button" class="btn btn-outline" data-wiz="back">Back</button>' : "<span></span>") +
       (state.step < 4
         ? '<button type="button" class="btn btn-blue" data-wiz="next">Continue ' + icon("arrow") + "</button>"
-        : '<button type="button" class="btn btn-primary" data-wiz="finish">See my summary ' + icon("arrow") + "</button>") +
+        : '<button type="button" class="btn btn-primary" data-wiz="finish">' + esc((C.enquiry && C.enquiry.sendLabel) || "Send my request") + ' ' + icon("arrow") + "</button>") +
       "</div><p class=\"error\" id=\"step-error\" role=\"alert\" hidden></p>";
     wizard.innerHTML = html + body + nav;
     if (focusHeading) { var t = $(".step-title", wizard); if (t) t.focus({ preventScroll: true }); }
@@ -316,6 +329,45 @@
     return lines.join("\n");
   }
 
+  function setStatus(kind, msg) {
+    var el = $("#send-status", wizard);
+    if (!el) return;
+    el.className = "send-status " + kind;
+    el.textContent = msg;
+    el.hidden = false;
+  }
+
+  function sendEnquiry(btn) {
+    var endpoint = (C.enquiry && C.enquiry.endpoint) || "/api/enquiry";
+    setStatus("demo", "Sending your request…");
+    var payload = {
+      name: state.name || "", phone: state.phone || "", email: state.email || "", postcode: state.postcode || "", notes: state.notes || "",
+      service: labelFor(Q.services, state.service),
+      property: (state.bedrooms ? state.bedrooms + " bed" : "") + (state.bathrooms ? ", " + state.bathrooms + " bath" : ""),
+      boiler: labelFor(Q.boilerTypes, state.boiler),
+      urgency: labelFor(Q.urgency, state.urgency),
+      business: (C.brand && C.brand.name) || "",
+      page: location.href,
+      _hp: state.hp || ""
+    };
+    fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(payload) })
+      .then(function (res) { return res.json().catch(function () { return {}; }).then(function (data) { return { ok: res.ok, data: data }; }); })
+      .then(function (r) {
+        var d = r.data || {};
+        if (r.ok && d.ok && d.mode === "demo") {
+          setStatus("demo", "Template preview: your request was checked but not emailed, because email isn't connected yet. You can still send it on WhatsApp or call.");
+        } else if (r.ok && d.ok) {
+          setStatus("ok", "Thanks — your request has been sent. We'll be in touch shortly.");
+          var t = $(".step-title", wizard); if (t) t.textContent = "Thanks, " + (state.name || "").split(" ")[0] + " — your request has been sent";
+        } else {
+          setStatus("fail", (d.error ? d.error + " " : "Sorry, we couldn't send your request. ") + "Please try WhatsApp or call us instead.");
+        }
+      })
+      .catch(function () {
+        setStatus("fail", "Sorry, we couldn't send your request. Please try WhatsApp or call us instead.");
+      });
+  }
+
   function renderDone() {
     var text = summaryText();
     var subject = "Quote request: " + labelFor(Q.services, state.service);
@@ -323,13 +375,14 @@
       '<div class="summary"><dl>' + summaryRows().map(function (r) { return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("") +
       "<dt>Name</dt><dd>" + esc(state.name) + "</dd><dt>Phone</dt><dd>" + esc(state.phone) + "</dd><dt>Postcode</dt><dd>" + esc(state.postcode) + "</dd>" +
       (state.notes ? "<dt>Notes</dt><dd>" + esc(state.notes) + "</dd>" : "") + "</dl></div>" +
+      '<p class="send-status demo" id="send-status" role="status" aria-live="polite" hidden></p>' +
       '<div class="done-actions">' +
       (waEnabled ? '<a class="btn btn-wa" target="_blank" rel="noopener" href="' + waLink(text) + '">' + icon("chat") + " Send on WhatsApp</a>" : "") +
       (contact.email ? '<a class="btn btn-blue" href="mailto:' + esc(contact.email) + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(text) + '">Send by email</a>' : "") +
       '<button type="button" class="btn btn-outline" data-wiz="copy">Copy summary</button>' +
       '<a class="btn btn-outline" href="tel:' + esc(contact.phoneTel || "") + '">' + icon("phone") + " Call instead</a>" +
       "</div>" +
-      '<p class="demo-note"><strong>Template preview:</strong> nothing is sent automatically. On a live client site this step can be connected to email, a booking system or a CRM.</p>' +
+      '<p class="demo-note">Prefer to talk? Send your summary on WhatsApp or call us.</p>' +
       '<div class="wizard-nav"><button type="button" class="btn btn-outline" data-wiz="restart">Start again</button><span></span></div>';
     wizard.innerHTML = html;
     var t = $(".step-title", wizard); if (t) t.focus({ preventScroll: true });
@@ -389,8 +442,11 @@
           if (bad) missing.push(p[1]);
         });
         if (missing.length) { showError("#form-error", "Please add " + missing.join(", ") + "."); return; }
+        var hpEl = f.elements["_hp"];
+        state.hp = hpEl ? hpEl.value : "";
         state.done = true;
         renderStep(true);
+        sendEnquiry(btn);
       } else if (action === "copy") {
         var txt = summaryText();
         var done = function () { btn.textContent = "Copied"; };

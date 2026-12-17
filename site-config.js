@@ -57,12 +57,27 @@ window.SITE_CONFIG = {
     reviews: true,
     areas: true,
     faq: true,
+    gallery: true,          // photo gallery section
   },
 
   /* ---------- Emergency strip ---------- */
   emergencyStrip: {
     label: "24/7 Emergency Callouts",
     detail: "Burst pipes, leaks & no heating",
+  },
+
+  /* ---------- Photos ----------
+     Local royalty-free photos in assets/images/. Swap the files or paths
+     for the client's own photos (keep them under 300KB, at least 800px wide). */
+  images: {
+    galleryTitle: "Plumbing & heating work, done properly",
+    galleryIntro: "From boiler servicing to radiator installs and bathroom plumbing — careful work, left clean and tidy.",
+    gallery: [
+      { src: "/assets/images/boiler-engineer.jpg", alt: "Heating engineer servicing the inside of a wall-mounted boiler", caption: "Boiler servicing & repairs" },
+      { src: "/assets/images/radiator-installation.jpg", alt: "Engineer fitting a valve to a white radiator", caption: "Radiators & central heating" },
+      { src: "/assets/images/pipe-fittings.jpg", alt: "Plumber tightening pipe fittings beneath a sink", caption: "Pipework & leak repairs" },
+      { src: "/assets/images/modern-bathroom.jpg", alt: "Tiled bathroom with basin, bath and chrome taps", caption: "Bathroom plumbing" },
+    ],
   },
 
   /* ---------- Hero ---------- */
@@ -104,6 +119,12 @@ window.SITE_CONFIG = {
     { icon: "cert",    title: "Landlord Gas Safety Certificates (CP12)", text: "Annual landlord gas safety checks and certificates, with reminders before yours expires.", service: "cp12" },
     { icon: "bath",    title: "Bathroom Plumbing", text: "Taps, showers, toilets, wastes and full bathroom plumbing for renovations and refits.", service: "bathroom" },
   ],
+
+  /* ---------- Enquiry form ---------- */
+  enquiry: {
+    endpoint: "/api/enquiry",   // Vercel function that emails the lead (see README)
+    sendLabel: "Send my request",
+  },
 
   /* ---------- Quote selector ---------- */
   quote: {

@@ -5,7 +5,7 @@ A fast, static website template for UK plumbing and heating businesses, built by
 The live demo uses the example brand **Northshore Plumbing & Heating** (Fylde Coast & Lancashire). Every business detail, price and review is **example data** for preview purposes.
 
 - Demo: https://template-plumbing-heating.vercel.app
-- Stack: plain HTML5, modern CSS and vanilla JavaScript. No build step, no dependencies.
+- Stack: plain HTML5, modern CSS and vanilla JavaScript, plus one zero-dependency serverless function for enquiries. No build step.
 
 ## Files
 
@@ -15,7 +15,10 @@ The live demo uses the example brand **Northshore Plumbing & Heating** (Fylde Co
 | \`index.html\` | Page structure, fallback copy for visitors without JavaScript, and JSON-LD structured data. |
 | \`styles.css\` | All styling. Colours come from CSS variables that \`app.js\` sets from the config. |
 | \`app.js\` | Fills the page from the config, runs the triage card, quote selector, FAQ accordion and mobile menu. |
-| \`assets/\` | SVG logo favicon and social share image. |
+| \`assets/\` | SVG logo favicon. |
+| \`assets/images/\` | Local royalty-free photos used in the gallery (paths set in \`site-config.js\` → \`images\`). |
+| \`og-image.png\` | 1200×630 social share image. |
+| \`api/enquiry.js\` | Serverless function that emails quote requests through Resend. |
 | \`vercel.json\` | Static hosting settings and basic security headers. |
 | \`robots.txt\`, \`sitemap.xml\`, \`llms.txt\` | Search engine and AI search files. |
 
@@ -45,9 +48,37 @@ The page title, meta description and the fallback text in \`index.html\` are sta
 - Transparent pricing guide with "What's included" lists
 - Reviews, areas covered, FAQ accordion, and a sticky mobile bar
 
-## Forms and privacy
+## Enquiries by email (Resend)
 
-The quote selector does **not** send data anywhere. It builds a summary in the browser. Before a client goes live, connect the final step to email (for example a form service), a booking system or a CRM if automatic delivery is needed.
+When a visitor finishes the quote selector, `app.js` sends their details to `/api/enquiry`, which emails them to the business through [Resend](https://resend.com). WhatsApp, email-app and call options stay available on the summary screen.
+
+Set these in **Vercel → Project → Settings → Environment Variables** (Production, and Preview if needed), then redeploy:
+
+| Variable | Required | What it is |
+| --- | --- | --- |
+| `RESEND_API_KEY` | Yes, to send | Your Resend API key. Keep it secret; never put it in the website code. |
+| `ENQUIRY_TO_EMAIL` | Yes, to send | The inbox that receives enquiries. Separate several addresses with commas. |
+| `ENQUIRY_FROM_EMAIL` | No | A sender on a domain verified in Resend, e.g. `Website <enquiries@yourdomain>`. Defaults to `Website Enquiries <onboarding@resend.dev>`, which Resend only delivers to the Resend account owner's own address. |
+
+If `RESEND_API_KEY` or `ENQUIRY_TO_EMAIL` is not set, the endpoint runs in **demo mode**: it checks the details and returns HTTP 200 `{ "ok": true, "mode": "demo" }` without sending anything, and the page tells the visitor it is a preview.
+
+Other behaviour:
+- Only `POST` is accepted (`GET` returns 405).
+- Name, phone and a valid UK postcode are required; email is optional and must be valid if given. Invalid requests get HTTP 400.
+- A hidden honeypot field `_hp` catches bots; filled honeypots get a fake success and nothing is sent.
+- If the visitor gave an email, it is set as the reply-to address.
+
+Test locally with `vercel dev`, or check the live demo:
+
+```bash
+curl -X POST https://template-plumbing-heating.vercel.app/api/enquiry \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Test Person","phone":"07700 900111","postcode":"FY8 1AA"}'
+```
+
+## Photos
+
+The gallery uses four royalty-free photos from Pexels (Pexels licence: free to use), stored in `assets/images/`. Replace them with the client's own photos of their team, vans and jobs, and update the paths, alt text and captions under `images` in `site-config.js`. Switch the section off with `features.gallery: false`.
 
 ## Before going live for a client
 
